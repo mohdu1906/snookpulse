@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+# Signing keys and passwords — never commit
+keys/
+*.jks
+*.keystore
+android/keystore.properties

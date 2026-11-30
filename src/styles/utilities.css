@@ -1,0 +1,34 @@
+/* Small utility classes used by the view templates (replaces inline styles). */
+.accent { color: var(--accent); }
+.minw0 { min-width: 0; }
+.nowrap { white-space: nowrap; }
+.center { text-align: center; }
+.strong { font-weight: 600; }
+.hint { color: var(--muted); font-size: 13px; }
+.small { font-size: 13px; }
+.m0 { margin: 0; }
+.mt4 { margin-top: 4px; } .mt6 { margin-top: 6px; } .mt8 { margin-top: 8px; } .mt10 { margin-top: 10px; } .mt12 { margin-top: 12px; } .mt14 { margin-top: 14px; }
+.mb8 { margin-bottom: 8px; } .mb10 { margin-bottom: 10px; } .mb12 { margin-bottom: 12px; }
+.ml6 { margin-left: 6px; }
+.pad14 { padding: 14px; }
+.narrow { max-width: 280px; }
+.h2 { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 19px; margin: 0; text-transform: uppercase; }
+.row-n { width: 22px; color: var(--muted); font-size: 18px; flex: none; }
+.seg-sm { font-size: 13px; }
+.field.is-custom { border-color: var(--accent); }
+.rm[disabled] { opacity: .3; cursor: default; }
+.banner.info { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.banner.info button { min-width: 40px; min-height: 40px; color: var(--warn); font-size: 16px; }
+.star { color: var(--accent); }
+.scorecard { padding: 6px 10px 10px; }
+.grp-note { text-align: right; color: var(--muted); font-size: 12px; }
+.log li.empty { display: block; border: 0; color: var(--muted); padding: 4px 0 8px; font-size: 13px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.hcard .of { color: var(--muted); font-size: 14px; }
+.file-btn { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.facts b { font-size: 14px; }
+.pill.big { font-size: 14px; padding: 6px 12px; }
+.pill.big .num { font-size: 18px; }
+.bar.mini { display: block; margin-top: 5px; }
+.btns { display: grid; gap: 10px; }

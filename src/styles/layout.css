@@ -1,0 +1,19 @@
+/* Header */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
+.brand { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 22px; letter-spacing: -.01em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand small { display: block; font-family: var(--font-mono); font-weight: 500; color: var(--accent); font-size: 11px; letter-spacing: .02em; text-transform: none; margin-top: 2px; }
+.brand span { color: var(--accent); }
+@media (max-width: 370px) { .logo { display: none; } }
+.logo { width: 40px; height: 40px; flex: none; border-radius: 10px; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 25%, transparent)); }
+.icon-btn { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-family: var(--font-mono); font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn.undo { color: var(--accent); }
+
+/* Generic */
+.label { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); font-weight: 500; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; gap: 10px; align-items: center; }
+.neg { color: var(--danger) !important; }

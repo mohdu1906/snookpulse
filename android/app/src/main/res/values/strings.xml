@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SnookPulse</string>
+    <string name="title_activity_main">SnookPulse</string>
+    <string name="package_name">com.snookpulse.app</string>
+    <string name="custom_url_scheme">com.snookpulse.app</string>
+</resources>
