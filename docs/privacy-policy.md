@@ -2,8 +2,8 @@
 
 **Effective date:** 30 November 2026
 **App:** SnookPulse: Break & Score (Android package `com.snookpulse.app`)
-**Developer:** [YOUR NAME OR STUDIO NAME]
-**Contact:** [YOUR SUPPORT EMAIL]
+**Developer:** Xubair
+**Contact:** zubair812@gmail.com
 
 ## Summary
 
@@ -57,4 +57,4 @@ If this policy changes, the new version will be posted at this address with a ne
 
 ## Contact
 
-Questions about this policy: **[YOUR SUPPORT EMAIL]**
+Questions about this policy: **zubair812@gmail.com**
