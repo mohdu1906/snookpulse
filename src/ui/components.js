@@ -33,7 +33,7 @@ export function header(sub) {
   return '<header class="top"><div class="wrap">' + LOGO +
     '<div class="brand">Snook<span>Pulse</span><small>' + sub + '</small></div>' +
     (controls
-      ? '<button class="icon-btn undo" data-a="undo"' + (last ? '' : ' disabled') + ' aria-label="Undo last action" title="' + esc(last ? 'Undo: ' + last.label : 'Nothing to undo') + '">↶ Undo</button>' +
+      ? '<button class="icon-btn undo" data-a="undo"' + (last ? '' : ' disabled') + ' aria-label="Undo last action" title="' + esc(last ? 'Undo: ' + last.label : 'Nothing to undo') + '">↶<span class="txt"> Undo</span></button>' +
         '<button class="icon-btn" data-a="menu" aria-label="Match menu">☰</button>'
       : '') +
     '</div>' + (showTabs ? tabs() : '') + '</header>' +

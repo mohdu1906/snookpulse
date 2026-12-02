@@ -5,7 +5,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .brand { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 22px; letter-spacing: -.01em; text-transform: uppercase; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand small { display: block; font-family: var(--font-mono); font-weight: 500; color: var(--accent); font-size: 11px; letter-spacing: .02em; text-transform: none; margin-top: 2px; }
 .brand span { color: var(--accent); }
-@media (max-width: 370px) { .logo { display: none; } }
+@media (max-width: 400px) {
+  .icon-btn.undo .txt { display: none; }   /* arrow only, so the logo and name fit on 360dp phones */
+  .icon-btn.undo { font-size: 18px; padding: 0 12px; }
+  .logo { width: 36px; height: 36px; }
+}
+@media (max-width: 320px) { .logo { display: none; } }
 .logo { width: 40px; height: 40px; flex: none; border-radius: 10px; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 25%, transparent)); }
 .icon-btn { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-family: var(--font-mono); font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .icon-btn:disabled { opacity: .35; cursor: default; }
