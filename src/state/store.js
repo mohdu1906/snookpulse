@@ -38,6 +38,9 @@ export const makeUi = () => ({
   statTab: 'players',
   addTo: 0,
   importText: '',
+  editing: false,        // live match editor open
+  editSnap: false,       // undo snapshot already taken for this edit session
+  recEdit: null,         // id of the history record being edited
 });
 
 export const ctx = {

@@ -25,6 +25,7 @@ export function renderOver() {
 
   h += scorecard(card);
   h += '<div class="btns"><button class="primary" data-a="newFrame">Next frame · same players</button>' +
+    '<button class="ghost" data-a="openEdit">✎ Edit result · names, scores, target</button>' +
     '<button class="ghost" data-a="undo">↶ Undo last shot and keep playing</button>' +
     '<button class="ghost" data-a="editPlayers">New match · change players or target</button>' +
     confirmButton('reset', 'reset', 'Full reset (history is kept)', 'Tap again to clear the current match') + '</div>';
@@ -37,6 +38,7 @@ export function renderMenu() {
   return '<div class="scrim" data-a="closeMenu"><div class="sheet" role="dialog" aria-modal="true" aria-label="Match menu" data-stop="1">' +
     '<h3>Match</h3><p>Frame ' + m.frame + ' · target ' + m.target + ' · progress saves automatically on this device.</p>' +
     '<div class="btn-row"><button class="ghost" data-a="go" data-v="history">History · ' + ctx.H.length + '</button><button class="ghost" data-a="go" data-v="stats">Player stats</button></div>' +
+    '<button class="ghost" data-a="openEdit">✎ Edit players, scores &amp; target</button>' +
     '<button class="ghost" data-a="newFrame">Start new frame · same players</button>' +
     '<button class="ghost" data-a="editPlayers">New match · change players or target</button>' +
     confirmButton('reset', 'reset', 'Full reset (history is kept)', 'Tap again to clear the current match') +

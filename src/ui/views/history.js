@@ -1,6 +1,7 @@
 import { ctx } from '../../state/store.js';
 import { filterHistory, findRecord } from '../../state/history.js';
 import { header, scorecard, logList, confirmButton } from '../components.js';
+import { renderRecordEditor } from './edit.js';
 import { esc, fmtDate, fmtDay, fmtTime, fmtDur, shortId } from '../../lib/utils.js';
 
 const MODE_FILTERS = [['all', 'All'], ['team', 'Teams'], ['solo', 'Individual'], ['unfinished', 'Unfinished']];
@@ -58,8 +59,9 @@ export function renderRecord(id) {
   const r = findRecord(id);
   let h = header('Match record') + '<main class="wrap page"><button class="back" data-a="go" data-v="history">← All matches</button>';
   if (!r) return h + '<div class="card emptybox">This match is no longer in history. It may have been deleted, or reopened with Undo.</div></main>';
+  if (ctx.ui.recEdit === r.id) return h + renderRecordEditor(r) + '</main>';
   const color = r.winner ? esc(r.winner.color) : 'var(--warn)';
-  h += '<section class="card hero-win" style="--tc:' + color + '"><div class="label eyebrow">' + shortId(r.id) + ' · ' + (r.status === 'completed' ? 'Completed' : 'Unfinished') + '</div>' +
+  h += '<section class="card hero-win" style="--tc:' + color + '"><div class="label eyebrow">' + shortId(r.id) + ' · ' + (r.status === 'completed' ? 'Completed' : 'Unfinished') + (r.editedAt ? ' · edited' : '') + '</div>' +
     '<h1>' + (r.winner ? esc(r.winner.name) + ' won' : 'No winner') + '</h1><div class="num score">' + headScore(r) + '</div>' +
     '<p>' + (r.winner ? 'Target ' + r.target : r.leader ? esc(r.leader.name) + ' led when play stopped · target ' + r.target : 'Target ' + r.target) + '</p></section>';
   const facts = [
@@ -70,6 +72,7 @@ export function renderRecord(id) {
   h += scorecard(r);
   h += '<details class="card log timeline" open><summary><span>Scoring timeline <span class="label ml6">' + r.log.length + ' events</span></span><span class="chev">▾</span></summary>' + logList(r.log, true) + '</details>';
   h += '<div class="btns"><button class="primary" data-a="rematch" data-v="' + esc(r.id) + '">Rematch · same players</button>' +
+    '<button class="ghost" data-a="editRec" data-v="' + esc(r.id) + '">✎ Edit this record</button>' +
     confirmButton('deleteRec', 'del-' + r.id, 'Delete this record', 'Tap again to delete this match', ' data-v="' + esc(r.id) + '"') + '</div>';
   return h + '</main>';
 }

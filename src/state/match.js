@@ -3,7 +3,7 @@
 
 import { ctx, effects, freshState } from './store.js';
 import { playerName, teamIndexOf, teamTotal, nextPlayer, hasActivity } from './selectors.js';
-import { archive, rememberPlayers, removeRecord } from './history.js';
+import { archive, rememberPlayers, removeRecord, findRecord } from './history.js';
 import { LIMITS, TEAM_COLORS, TEAM_NAMES } from '../config/constants.js';
 import { uid, clone, newMatchId, norm, cleanName, toInt } from '../lib/utils.js';
 
@@ -109,7 +109,7 @@ export function log(k, text, extra) {
   M().log.push({ t: Date.now(), k, text, ...(extra || {}) });
 }
 
-function snapshot(label) {
+export function snapshot(label) {
   const s = S();
   s.undo.push({ label, phase: s.phase, m: clone(s.m) });
   if (s.undo.length > LIMITS.undo) s.undo.shift();
@@ -136,6 +136,14 @@ export function endBreak() {
   m.breakBalls = [];
 }
 
+/** Every side that has reached the target, highest score first. */
+export function sidesAtTarget(m) {
+  const sides = m.mode === 'team'
+    ? m.teams.map((t) => ({ type: 'team', id: t.id, name: t.name, score: teamTotal(m, t), color: t.color }))
+    : m.order.map((id) => ({ type: 'player', id, name: m.players[id].name, score: m.stats[id].pts, color: m.players[id].color }));
+  return sides.filter((s) => s.score >= m.target).sort((a, b) => b.score - a.score);
+}
+
 function checkWin() {
   const m = M();
   let winner = null;
@@ -148,6 +156,13 @@ function checkWin() {
     if (s >= m.target) winner = { type: 'player', id: m.active, name: nm(m.active), score: s, color: m.players[m.active].color };
   }
   if (!winner) return false;
+  declareWinner(winner);
+  return true;
+}
+
+/** End the frame with `winner`, save it to history. */
+export function declareWinner(winner) {
+  const m = M();
   endBreak();
   m.winner = winner;
   m.framesWon[winner.id] = (m.framesWon[winner.id] || 0) + 1;
@@ -155,7 +170,6 @@ function checkWin() {
   ctx.S.phase = 'over';
   archive('completed');
   effects.haptic('win');
-  return true;
 }
 
 const playing = () => ctx.S.phase === 'play' && !!ctx.S.m;
@@ -244,7 +258,10 @@ export function undo() {
   s.phase = u.phase;
   s.m = u.m;
   log('undo', 'Undo: ' + u.label);
+  ctx.ui.editSnap = false;
   const reopened = s.phase === 'play' && removeRecord(s.m.id);
+  // Undoing an "Edit result" puts the finished frame back, so it belongs in history again.
+  if (s.phase === 'over' && s.m.winner && !findRecord(s.m.id)) archive('completed');
   return { label: u.label, reopened };
 }
 
@@ -337,10 +354,34 @@ export function removePlayerRow(t, index) {
   return true;
 }
 
-/** Put a saved name into the first empty (or default "Player N") slot, else append. */
-export function addSavedPlayer(name, teamIdx) {
+/** Put a saved name into team `t` (index) or 'solo': fills the first empty or default "Player N" slot, else appends. */
+export function addSavedPlayer(name, t) {
   const st = ctx.S.setup;
-  const list = st.mode === 'team' ? st.teams[Math.min(teamIdx, st.teamCount - 1)].players : st.solo;
+  const list = t === 'solo' ? st.solo : st.teams[Math.min(Number(t), st.teamCount - 1)].players;
   const slot = list.find((p) => !p.name.trim() || /^player \d+$/i.test(p.name.trim()));
   if (slot) slot.name = name; else list.push({ id: uid(), name });
+}
+
+export function addTeam() {
+  const st = ctx.S.setup;
+  if (st.teamCount >= 4) return false;
+  const t = st.teams[st.teamCount];
+  if (!t.players.length) t.players.push({ id: uid(), name: '' });
+  st.teamCount += 1;
+  return true;
+}
+
+/** Remove a team from the setup (minimum two). Later teams move up. */
+export function removeTeam(index) {
+  const st = ctx.S.setup;
+  const i = Number(index);
+  if (st.teamCount <= 2 || !(i >= 0 && i < st.teamCount)) return false;
+  st.teams.splice(i, 1);
+  st.teams.push({ id: '', name: '', players: [{ id: uid(), name: '' }] });
+  st.teams.forEach((t, k) => {
+    t.id = 't' + k;
+    if (!t.name.trim() || TEAM_NAMES.includes(t.name.trim())) t.name = TEAM_NAMES[k]; // default names follow the colour
+  });
+  st.teamCount -= 1;
+  return true;
 }

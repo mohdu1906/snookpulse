@@ -12,7 +12,7 @@ Offline snooker points, break and foul tracker. A plain JavaScript web app (Vite
 ```bash
 npm ci
 npm run dev        # develop in the browser
-npm run check      # 17 logic tests + production build
+npm run check      # 26 logic tests + production build
 npm run cap:sync   # build and copy into the Android project
 npm run cap:open   # open in Android Studio
 ```
@@ -36,6 +36,7 @@ snookpulse/
 │   │   ├── store.js            In-memory store, defaults, load/save, UI effects hook
 │   │   ├── selectors.js        Pure match queries (turn order, team totals)
 │   │   ├── match.js            Rules: setup validation, pots, fouls, breaks, undo, frames
+│   │   ├── edit.js             Mid-match / result editing (one undo step per edit session)
 │   │   └── history.js          Archive, saved players, filters, career stats, backup
 │   ├── ui/
 │   │   ├── render.js           View dispatcher + commit (save and redraw)
@@ -43,12 +44,12 @@ snookpulse/
 │   │   ├── router.js           Hash routes (#history, #stats, #rec-<id>)
 │   │   ├── feedback.js         Toasts and haptics
 │   │   ├── components.js       Header, tabs, scorecard, log list
-│   │   └── views/              setup · play · over (+menu) · history (+record) · stats
+│   │   └── views/              setup · play · over (+menu) · edit · history (+record) · stats
 │   ├── platform/native.js      Capacitor: haptics, splash, back button, share/export
 │   ├── styles/                 tokens · layout · setup · play · results · utilities
 │   └── assets/logo.svg         Header logo
 ├── public/icon.svg             Favicon
-├── test/logic.test.js          Node test runner, no extra dependencies
+├── test/                      logic.test.js + edit.test.js (Node test runner, no extra dependencies)
 ├── assets/                     Sources for launcher icon + splash (@capacitor/assets)
 │   └── brand/                  Emblem SVG, app icon SVG, full logo PNG
 ├── android/                    Generated Capacitor project (signing, keep-screen-on, icons applied)
@@ -77,3 +78,14 @@ Everything read back from storage is validated (`src/storage/storage.js`). Damag
 - Team turn order alternates teams and rotates players within each team. Who breaks off rotates each frame.
 - The first side to reach or pass the target wins. The result is saved to history immediately; Undo on the result screen reopens the frame and removes that record.
 - Leaving a frame with scoring in it (new frame, new match, reset) saves it as *Unfinished*.
+
+## Editing at every stage
+
+| Stage | How | What can change |
+|---|---|---|
+| Setup | the form itself | mode, target, teams (add/remove), players, saved-player quick add |
+| Live match | **✎ Edit** on the "At the table" card (or ☰ menu) | target, negative scores, team and player names, any player's points (− / + or type), add or remove players |
+| Result screen | **✎ Edit result** | same as live; the frame reopens, and closing the editor re-checks for a winner |
+| History | **✎ Edit this record** | player and team names, points, foul points; totals and winner are recalculated |
+
+Everything changed in one live edit session is a single Undo step. Undo after "Edit result" restores the original result to History.

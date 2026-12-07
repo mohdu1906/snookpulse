@@ -59,7 +59,7 @@ cd snookpulse
 npm ci
 npm run check
 ```
-`npm run check` runs the 17 logic tests and builds the web app into `dist/`. Both must pass.
+`npm run check` runs the 26 logic tests and builds the web app into `dist/`. Both must pass.
 
 Try it in a browser first (optional):
 ```bash

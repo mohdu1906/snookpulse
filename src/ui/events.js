@@ -2,7 +2,8 @@
 
 import { ctx, saveLive } from '../state/store.js';
 import * as match from '../state/match.js';
-import { findRecord, removeRecord, clearHistory, importBackup, backupJSON, backupFilename } from '../state/history.js';
+import * as edit from '../state/edit.js';
+import { findRecord, removeRecord, clearHistory, importBackup, backupJSON, backupFilename, editRecord } from '../state/history.js';
 import { render, commit, syncDockHeight } from './render.js';
 import { historyList } from './views/history.js';
 import { currentView, go } from './router.js';
@@ -10,7 +11,7 @@ import { toast } from './feedback.js';
 import { exportTextFile, keepAwake } from '../platform/native.js';
 import { KEYS, LIMITS, TARGETS, BALL_BY_VALUE } from '../config/constants.js';
 import { writeFlag } from '../storage/storage.js';
-import { toInt, clamp } from '../lib/utils.js';
+import { toInt } from '../lib/utils.js';
 
 const { ui } = ctx;
 let armTimer = null;
@@ -32,6 +33,48 @@ function focus(id) { document.getElementById(id)?.focus(); }
 
 function readInput(id) { return document.getElementById(id)?.value ?? ''; }
 
+/** Run an edit action; show its refusal, otherwise save and redraw. */
+function doEdit(result) {
+  if (result) toast(result, true);
+  commit();
+}
+
+function closeEditor() {
+  if (!ui.editing) return;
+  // A name typed but not yet confirmed (no blur/Enter) still counts.
+  const el = document.activeElement;
+  if (el && el.dataset && el.dataset.edit) applyEditInput(el);
+  ui.editing = false;
+  disarm();
+  const r = edit.finishEdit();
+  if (r === 'won') { toast(ctx.S.m.winner.name + ' wins · saved to history'); window.scrollTo(0, 0); }
+  else if (r === 'changed') toast('Changes saved · Undo reverses them');
+  commit();
+}
+
+/**
+ * Apply a changed field in the live editor (fires on blur or Enter).
+ * On success it only saves: redrawing here would replace the button the person is tapping
+ * (blur fires between press and release), so their tap on Done / + / − would be lost.
+ */
+function applyEditInput(el) {
+  const k = el.dataset.edit;
+  const m = ctx.S.m;
+  if (!m) return;
+  let err = '';
+  if (k === 'pname') err = edit.renamePlayer(el.dataset.p, el.value);
+  else if (k === 'tname') err = edit.renameTeam(toInt(el.dataset.t), el.value);
+  else if (k === 'target') { if (el.value !== '') err = edit.setTarget(el.value); }
+  else if (k === 'pts') {
+    const v = toInt(el.value);
+    const cur = m.stats[el.dataset.p]?.pts;
+    if (!Number.isFinite(v)) err = 'Enter a whole number.';
+    else if (cur !== undefined && v !== cur) err = edit.adjustPoints(el.dataset.p, v - cur);
+  }
+  if (err) { toast(err, true); render(); return; } // redraw puts the previous value back
+  saveLive();
+}
+
 function applyImport(text) {
   const r = importBackup(text);
   if (!r.ok) { toast(r.error, true); render(); return; }
@@ -44,12 +87,22 @@ const actions = {
   /* Setup */
   target: (d) => { ctx.S.setup.target = Number(d.v); ui.err = ''; commit(); },
   mode: (d) => { ctx.S.setup.mode = d.v === 'solo' ? 'solo' : 'team'; ui.err = ''; commit(); },
-  teamCount: (d) => { ctx.S.setup.teamCount = clamp(toInt(d.v) || 2, 2, 4); ui.err = ''; commit(); },
   toggleNeg: () => { ctx.S.setup.allowNeg = !ctx.S.setup.allowNeg; commit(); },
   addPlayer: (d) => { const id = match.addPlayerRow(d.t); commit(); focus('p-' + id); },
   rmPlayer: (d) => { if (match.removePlayerRow(d.t, d.p)) commit(); },
-  addTo: (d) => { ui.addTo = toInt(d.v) || 0; render(); },
-  addSaved: (d) => { match.addSavedPlayer(d.n, ui.addTo); ui.err = ''; commit(); },
+  quickAdd: (d) => { match.addSavedPlayer(d.n, d.t === 'solo' ? 'solo' : toInt(d.t)); ui.err = ''; commit(); },
+  addTeam: () => { if (match.addTeam()) { ui.err = ''; commit(); } },
+  removeTeam: (d) => { if (match.removeTeam(d.t)) { ui.err = ''; commit(); } },
+  playAgain: (d) => {
+    const rec = findRecord(d.v);
+    if (!rec) return;
+    keepAwake();
+    match.loadSetupFromRecord(rec);
+    const err = match.startMatch();
+    ui.err = err;
+    if (!err) { ui.pad = 'balls'; window.scrollTo(0, 0); toast('Same players · first to ' + rec.target); }
+    commit();
+  },
   start: () => {
     keepAwake();
     const err = match.startMatch();
@@ -161,6 +214,50 @@ const actions = {
     } catch { fallback(); }
   },
   importText: () => applyImport(readInput('bk-text') || ui.importText),
+
+  /* Editing: live match / result */
+  openEdit: () => {
+    const err = edit.startEdit();
+    if (err) { toast(err, true); render(); return; }
+    ui.editing = true; ui.menu = false; ui.pad = 'balls'; disarm();
+    commit();
+  },
+  closeEdit: () => closeEditor(),
+  editTarget: (d) => doEdit(edit.setTarget(d.v)),
+  editNeg: () => doEdit(edit.setAllowNeg(!ctx.S.m.allowNeg)),
+  adj: (d) => doEdit(edit.adjustPoints(d.p, toInt(d.v))),
+  rmLive: (d) => {
+    if (ui.armed !== 'rm-' + d.p) { arm('rm-' + d.p); render(); return; }
+    disarm();
+    doEdit(edit.removePlayer(d.p));
+  },
+  addLive: (d) => {
+    const err = edit.addPlayer(d.t === 'solo' ? 'solo' : toInt(d.t), readInput('add-' + d.t));
+    doEdit(err);
+    if (!err) toast('Player added');
+    else focus('add-' + d.t);
+  },
+  quickLive: (d) => doEdit(edit.addPlayer(d.t === 'solo' ? 'solo' : toInt(d.t), d.n)),
+
+  /* Editing: saved record */
+  editRec: (d) => { ui.recEdit = d.v; disarm(); render(); window.scrollTo(0, 0); },
+  cancelRec: () => { ui.recEdit = null; render(); },
+  saveRec: (d) => {
+    const changes = { players: {}, teams: {} };
+    document.querySelectorAll('[data-rec]').forEach((el) => {
+      const k = el.dataset.rec;
+      if (k === 'team') { changes.teams[el.dataset.t] = el.value; return; }
+      const p = (changes.players[el.dataset.p] ||= {});
+      if (k === 'name') p.name = el.value;
+      else if (k === 'pts') p.pts = el.value === '' ? NaN : Number(el.value);
+      else if (k === 'fouls') p.fouls = el.value === '' ? 0 : Number(el.value);
+    });
+    const err = editRecord(d.v, changes);
+    if (err) { toast(err, true); render(); return; }
+    ui.recEdit = null;
+    toast('Record updated');
+    render();
+  },
 };
 
 /* ---------- Android back button ---------- */
@@ -168,6 +265,8 @@ const actions = {
 /** @returns {boolean} true when the press was handled inside the app. */
 export function handleBack() {
   const v = currentView();
+  if (ui.editing) { closeEditor(); return true; }
+  if (ui.recEdit) { ui.recEdit = null; render(); return true; }
   if (ui.menu) { ui.menu = false; render(); return true; }
   if (ui.armed) { disarm(); render(); return true; }
   if (v.startsWith('rec-')) { navigate('history'); return true; }
@@ -204,7 +303,7 @@ export function bindEvents(root) {
       st.target = Number.isFinite(n) ? n : '';
       el.classList.toggle('is-custom', !TARGETS.includes(n));
       const btn = document.querySelector('[data-a="start"]');
-      if (btn) btn.textContent = 'Start match · ' + (st.target || '?') + ' pts';
+      if (btn) btn.textContent = 'Start · first to ' + (st.target || '?');
       document.querySelectorAll('[data-a="target"]').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === n)));
     } else if (k === 'tname') st.teams[toInt(el.dataset.t)].name = el.value;
     else if (k === 'pname') st.teams[toInt(el.dataset.t)].players[toInt(el.dataset.p)].name = el.value;
@@ -214,6 +313,7 @@ export function bindEvents(root) {
   });
 
   root.addEventListener('change', (e) => {
+    if (e.target.dataset && e.target.dataset.edit) { applyEditInput(e.target); return; }
     const el = e.target;
     if (el.id !== 'bk-file' || !el.files || !el.files[0]) return;
     const file = el.files[0];
@@ -229,6 +329,8 @@ export function bindEvents(root) {
     const el = e.target;
     if (el.id === 'custom-input') { e.preventDefault(); actions.addCustom(); }
     else if (el.id === 'foul-input') { e.preventDefault(); actions.foulCustom(); }
+    else if (el.dataset && el.dataset.addto !== undefined) { e.preventDefault(); actions.addLive({ t: el.dataset.addto }); }
+    else if (el.dataset && el.dataset.edit) { e.preventDefault(); el.blur(); }
     else if (el.dataset && (el.dataset.bind === 'pname' || el.dataset.bind === 'sname')) {
       e.preventDefault();
       actions.addPlayer({ t: el.dataset.bind === 'sname' ? 'solo' : el.dataset.t });

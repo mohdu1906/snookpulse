@@ -191,3 +191,76 @@ export function importBackup(text) {
   if (data && Array.isArray(data.savedPlayers)) rememberPlayers(data.savedPlayers.map((p) => p && p.name).filter(Boolean));
   return { ok: true, added: fresh.length, skipped: dropped + (records.length - fresh.length) };
 }
+
+/* ---------- Editing a saved record ---------- */
+
+/**
+ * Correct a saved match: player names, points and foul points, team names.
+ * Team totals, the winner (completed matches) or leader (unfinished) are recalculated.
+ * @param {string} id
+ * @param {{ players?: Record<string, {name?: string, pts?: number|string, fouls?: number|string}>, teams?: Record<string, string> }} changes
+ * @returns {string} '' when saved, otherwise the reason it was refused
+ */
+export function editRecord(id, changes) {
+  const rec = findRecord(id);
+  if (!rec) return 'This match is no longer in history.';
+  const next = JSON.parse(JSON.stringify(rec));
+  const pc = changes.players || {};
+  for (const p of next.players) {
+    const c = pc[p.id];
+    if (!c) continue;
+    if (c.name !== undefined) {
+      const name = String(c.name).replace(/\s+/g, ' ').trim().slice(0, 24);
+      if (!name) return 'Every player needs a name.';
+      p.name = name;
+    }
+    if (c.pts !== undefined) {
+      const v = Number(c.pts);
+      if (!Number.isInteger(v) || Math.abs(v) > 99999) return 'Points for ' + p.name + ' must be a whole number.';
+      p.pts = v;
+    }
+    if (c.fouls !== undefined) {
+      const v = Number(c.fouls);
+      if (!Number.isInteger(v) || v < 0 || v > 99999) return 'Foul points for ' + p.name + ' must be a whole number, 0 or more.';
+      p.fouls = v;
+      if (v === 0) p.foulCount = 0; else if (!p.foulCount) p.foulCount = 1;
+    }
+  }
+  const names = next.players.map((p) => norm(p.name));
+  const dup = names.find((n, i) => names.indexOf(n) !== i);
+  if (dup) return 'Two players have the same name. Each player needs a different name.';
+  const tc = changes.teams || {};
+  for (const t of next.teams) {
+    if (tc[t.id] === undefined) continue;
+    const name = String(tc[t.id]).replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!name) return 'Every team needs a name.';
+    t.name = name;
+  }
+  const tnames = next.teams.map((t) => norm(t.name));
+  if (tnames.some((n, i) => tnames.indexOf(n) !== i)) return 'Two teams have the same name.';
+
+  // Recalculate totals and the result.
+  for (const t of next.teams) t.total = next.players.filter((p) => p.teamId === t.id).reduce((s, p) => s + p.pts, 0);
+  for (const p of next.players) if (p.teamId) p.teamName = next.teams.find((t) => t.id === p.teamId)?.name ?? p.teamName;
+  const sides = next.mode === 'team'
+    ? next.teams.map((t) => ({ type: 'team', id: t.id, name: t.name, score: t.total, color: t.color }))
+    : next.players.map((p) => ({ type: 'player', id: p.id, name: p.name, score: p.pts, color: p.color }));
+  const best = Math.max(...sides.map((s) => s.score));
+  const top = sides.filter((s) => s.score === best);
+  if (next.status === 'completed') {
+    const keep = next.winner && top.find((s) => s.id === next.winner.id);
+    const w = keep || top[0];
+    next.winner = { type: w.type, id: w.id, name: w.name, score: w.score, color: w.color };
+    for (const p of next.players) p.won = next.mode === 'team' ? p.teamId === w.id : p.id === w.id;
+  } else {
+    next.leader = { name: top[0].name, score: top[0].score, color: top[0].color };
+  }
+  const now = Date.now();
+  next.log.push({ t: now, k: 'edit', text: 'Record edited' });
+  next.editedAt = now;
+
+  const before = ctx.H;
+  ctx.H = before.map((r) => (r.id === id ? next : r));
+  if (!saveHistory()) { ctx.H = before; return 'Could not save: device storage is full.'; }
+  return '';
+}

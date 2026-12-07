@@ -5,6 +5,7 @@ import { renderPlay } from './views/play.js';
 import { renderOver, renderMenu } from './views/over.js';
 import { renderHistory, renderRecord } from './views/history.js';
 import { renderStats } from './views/stats.js';
+import { renderEditSheet } from './views/edit.js';
 import { esc } from '../lib/utils.js';
 
 let root = null;
@@ -23,23 +24,29 @@ function viewHTML() {
 }
 
 function syncDockHeight() {
-  const dock = document.querySelector('.dock');
-  document.documentElement.style.setProperty('--dock-h', dock ? dock.offsetHeight + 'px' : '0px');
+  // Toasts float above whatever is fixed at the bottom: the scoring dock or the Start bar.
+  const bar = document.querySelector('.dock') || document.querySelector('.start-bar');
+  document.documentElement.style.setProperty('--dock-h', bar ? bar.offsetHeight + 'px' : '0px');
 }
 
 export function render() {
   if (!root) return;
   const { ui, S } = ctx;
   let html = viewHTML();
-  if (ui.menu && S.m && currentView() === 'match') html += renderMenu();
+  const onMatch = currentView() === 'match' && S.m;
+  if (onMatch && ui.editing && S.phase === 'play') html += renderEditSheet();
+  else if (onMatch && ui.menu) html += renderMenu();
   if (ui.toast) {
     // Re-rendering recreates the toast; a negative delay keeps its fade where it was.
     const elapsed = Math.min(2000, Date.now() - ui.toast.id);
     html += '<div id="toast" class="toast' + (ui.toast.bad ? ' bad' : '') + '" role="status" style="animation-delay:-' + elapsed + 'ms">' + esc(ui.toast.text) + '</div>';
   }
   const y = window.scrollY;
+  const sheetY = root.querySelector('.sheet')?.scrollTop || 0;
   root.innerHTML = html;
   window.scrollTo(0, y);
+  const sheet = root.querySelector('.sheet');
+  if (sheet) sheet.scrollTop = sheetY;
   ui.fx = null;
   const list = document.getElementById('log-list');
   if (list) list.scrollTop = list.scrollHeight;

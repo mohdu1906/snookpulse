@@ -14,6 +14,7 @@ function activeCard(m) {
   const nx = nextPlayer(m);
   return '<section class="card active' + (ui.fx === 'foul' ? ' foul-flash' : '') + '" aria-live="polite">' +
     '<div class="label accent">At the table</div>' +
+    '<button class="edit-pill" data-a="openEdit" aria-label="Edit players, scores and target">✎ Edit</button>' +
     '<div class="who mt4"><div class="name">' + esc(m.players[a].name) + '</div>' +
     (team ? '<span class="pill" style="--tc:' + team.color + '"><i></i>' + esc(team.name) + '</span>' : '') + '</div>' +
     '<div class="grid"><div><div class="label">Current break</div><div id="brk" class="num brk' + (ui.fx === 'pop' ? ' pop' : '') + '">' + m.curBreak + '</div></div>' +

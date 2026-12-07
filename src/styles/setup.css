@@ -28,3 +28,22 @@
 .ghost { width: 100%; min-height: 52px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 600; }
 .ghost.danger { color: var(--danger); }
 .ghost.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* Quick start + compact setup */
+.again { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: linear-gradient(135deg, var(--accent-dim) 0%, var(--surface) 70%); }
+.again b { display: block; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 20px; text-transform: uppercase; color: var(--accent); }
+.again small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.again-icon { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 20px; box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 40%, transparent); }
+.chip-input { width: 96px; min-height: 46px; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 18px; font-weight: 700; }
+.team-head { margin-bottom: 2px; }
+.team-head .team-name { font-weight: 700; flex: 1; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.quick .label { width: 100%; }
+.qchip { min-height: 38px; padding: 0 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--fg); font-weight: 600; font-size: 14px; }
+.qchip:active { background: var(--accent-dim); }
+.add-team { margin-top: 0; }
+.more summary { cursor: pointer; font-weight: 600; color: var(--muted); list-style: none; min-height: 28px; display: flex; align-items: center; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: "▾"; margin-left: auto; }
+.more[open] summary::after { content: "▴"; }
+.more { padding: 14px 16px; }

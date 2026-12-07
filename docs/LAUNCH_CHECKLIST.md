@@ -6,7 +6,7 @@ Tick everything on a **real Android phone** running the **signed release build**
 
 ## A. Automated checks (run before every build)
 - [ ] `npm ci` installs cleanly.
-- [ ] `npm run check` shows 17 passing tests and a successful build.
+- [ ] `npm run check` shows 26 passing tests and a successful build.
 - [ ] `npm run cap:sync` completes without errors.
 
 ## B. Gameplay edge cases
@@ -29,6 +29,14 @@ Tick everything on a **real Android phone** running the **signed release build**
 - [ ] Foul −4…−7 and custom (1–100): ends the break, deducts points, passes the turn, red flash, logged.
 - [ ] With "negative scores" on, a score can go below zero and shows red. With it off, the score stops at 0 and the log says "(stopped at 0)".
 - [ ] Reaching the target, or going over it, ends the frame immediately; the winner screen shows "Saved to match history".
+
+**Editing (every stage)**
+- [ ] Setup: Play again starts the last line-up in one tap; quick-add chips fill a team in one tap; + Add team / × removes a team.
+- [ ] Live: ✎ Edit → rename a player and a team, − / + and typed points, add a player, remove a player (two taps), change the target. Done closes on the first tap even right after typing.
+- [ ] One Undo reverses the whole edit session.
+- [ ] Lowering the target below a score and tapping Done ends the frame with the right winner.
+- [ ] Result: ✎ Edit result → change a score → Done continues the frame if no one reaches the target; Undo brings the original result back to History.
+- [ ] History: ✎ Edit this record → change points so the other side wins → Save: the winner and Stats update; the record shows "edited".
 
 **Undo**
 - [ ] Undo reverses, one step at a time: a pot, a foul (points and turn restored), an end turn, a player switch.
